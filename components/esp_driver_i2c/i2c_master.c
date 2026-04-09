@@ -126,6 +126,11 @@ static esp_err_t s_i2c_hw_fsm_reset(i2c_master_bus_handle_t i2c_master, bool cle
     i2c_ll_master_get_filter(hal->dev, &filter_cfg);
 
     //to reset the I2C hw module, we need re-enable the hw
+    // Disable I2C interrupts before clearing the bus to prevent the
+    // still-stuck peripheral from firing the ISR when i2c_common_set_pins()
+    // reconnects GPIO pins during s_i2c_master_clear_bus().
+    i2c_ll_disable_intr_mask(hal->dev, I2C_LL_INTR_MASK);
+    i2c_ll_clear_intr_mask(hal->dev, I2C_LL_INTR_MASK);
     if (clear_bus) {
         ret = s_i2c_master_clear_bus(i2c_master->base);
     }
